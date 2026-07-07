@@ -8,3 +8,9 @@ logs/
 Logs/
 output/
 Output/
+*.xlsx
+Inventory.txt
+Input.txt
+failed_devices.txt
+commands.txt
+New commands.txt
