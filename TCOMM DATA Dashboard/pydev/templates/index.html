@@ -1,0 +1,239 @@
+<!doctype html>
+<html>
+<head>
+    <title>Network Tools - SSH/NSLookup/Ping/Traceroute/Port/LLDP/VSF/Custom</title>
+    <style>
+        body { padding: 30px; font-family: Arial;}
+        .tab-menu { margin-bottom: 25px; }
+        .tab-menu button {
+            padding: 12px 25px;
+            border: none;
+            cursor: pointer;
+            background: #eee;
+            color: #222;
+            font-size: 16px;
+            border-radius: 8px 8px 0 0;
+            margin-right: 4px;
+        }
+        .tab-menu button.active {
+            background: #1664b5;
+            color: white;
+        }
+        .tool-section { display: none; }
+        .tool-section.active { display: block; }
+        table { border-collapse: collapse; margin-top: 20px;}
+        td, th { border: 1px solid #cccccc; padding: 8px 12px; text-align: center;}
+        .success { background: #c6f7c3; color: #0a6707; font-weight: bold; }
+        .failed { background: #ffd6d6; color: #a10000; font-weight: bold; }
+        pre { background: #f4f4f4; padding: 6px 8px; }
+    </style>
+    <script>
+        function showTool(tool) {
+            document.getElementById('selected_tool').value = tool;
+            ['ssh', 'nslookup', 'ping', 'traceroute', 'portcheck', 'lldp', 'vsf', 'custom'].forEach(function(t) {
+                document.getElementById(t + '_section').classList.remove('active');
+                document.getElementById(t + '_tab').classList.remove('active');
+            });
+            document.getElementById(tool + '_section').classList.add('active');
+            document.getElementById(tool + '_tab').classList.add('active');
+        }
+        window.onload = function() {
+            showTool("{{selected_tool}}");
+        };
+    </script>
+</head>
+<body>
+    <h1>Network Tools</h1>
+    <div class="tab-menu">
+        <button id="ssh_tab" type="button" onclick="showTool('ssh')">Device SSH Login Tester</button>
+        <button id="nslookup_tab" type="button" onclick="showTool('nslookup')">NSLookup Tool</button>
+        <button id="ping_tab" type="button" onclick="showTool('ping')">Ping Test</button>
+        <button id="traceroute_tab" type="button" onclick="showTool('traceroute')">Traceroute</button>
+        <button id="portcheck_tab" type="button" onclick="showTool('portcheck')">Port Check</button>
+        <button id="lldp_tab" type="button" onclick="showTool('lldp')">LLDP Neighbors</button>
+        <button id="vsf_tab" type="button" onclick="showTool('vsf')">VSF Status</button>
+        <button id="custom_tab" type="button" onclick="showTool('custom')">Custom Show Command</button>
+    </div>
+    
+    <form method="post" autocomplete="off">
+        <input type="hidden" name="selected_tool" id="selected_tool" value="{{selected_tool}}">
+        
+        <!-- SSH Login Tester Tab -->
+        <div id="ssh_section" class="tool-section">
+            <h2>Cisco Devices SSH Login Tester</h2>
+            <label>Devices IP (comma or newline separated):<br>
+                <textarea name="devices" cols="40" rows="5" {% if selected_tool=='ssh' %}required{% endif %}>{{ request.form.get('devices','') }}</textarea>
+            </label><br><br>
+            <label>Username: <input type="text" name="username" {% if selected_tool=='ssh' %}required{% endif %} value="{{ request.form.get('username','') }}"></label><br><br>
+            <label>Password: <input type="password" name="password" {% if selected_tool=='ssh' %}required{% endif %} value="{{ request.form.get('password','') }}"></label><br><br>
+            <input type="submit" name="login_submit" value="Test Login" >
+            
+            {% if login_results %}
+                <h3>Device Login Results</h3>
+                <table>
+                    <tr><th>Device IP</th><th>Status</th></tr>
+                    {% for r in login_results %}
+                    <tr>
+                        <td>{{ r.ip }}</td>
+                        <td class="{% if r.status == 'Login Success' %}success{% else %}failed{% endif %}">{{ r.status }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+        
+        <!-- NSLookup Tool Tab -->
+        <div id="nslookup_section" class="tool-section">
+            <h2>NSLookup Tool</h2>
+            <label>Hostnames or IPs (comma or newline separated):<br>
+                <textarea name="hosts" cols="40" rows="5" {% if selected_tool=='nslookup' %}required{% endif %}>{{ request.form.get('hosts','') }}</textarea>
+            </label><br><br>
+            <input type="submit" name="nslookup_submit" value="NSLookup" >
+            
+            {% if nslookup_results %}
+                <h3>NSLookup Results</h3>
+                <table>
+                    <tr><th>Input (Hostname or IP)</th><th>Result (IP or Hostname)</th></tr>
+                    {% for r in nslookup_results %}
+                    <tr>
+                        <td>{{ r.input }}</td>
+                        <td class="{% if r.result not in ['Failed', 'No PTR/Failed'] %}success{% else %}failed{% endif %}">{{ r.result }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+
+        <!-- Ping Test Tab -->
+        <div id="ping_section" class="tool-section">
+            <h2>Ping Test</h2>
+            <label>Targets (Hostname or IP, comma or newline separated):<br>
+                <textarea name="targets" cols="40" rows="5" {% if selected_tool=='ping' %}required{% endif %}>{{ request.form.get('targets','') }}</textarea>
+            </label><br><br>
+            <input type="submit" name="ping_submit" value="Ping" >
+
+            {% if ping_results %}
+                <h3>Ping Results</h3>
+                <table>
+                    <tr><th>Target</th><th>Status</th></tr>
+                    {% for r in ping_results %}
+                    <tr>
+                        <td>{{ r.target }}</td>
+                        <td class="{% if r.result == 'Ping Success' %}success{% else %}failed{% endif %}">{{ r.result }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+
+        <!-- Traceroute Tab -->
+        <div id="traceroute_section" class="tool-section">
+            <h2>Traceroute</h2>
+            <label>Targets (Hostname or IP, comma or newline separated):<br>
+                <textarea name="trace_targets" cols="40" rows="5" {% if selected_tool=='traceroute' %}required{% endif %}>{{ request.form.get('trace_targets','') }}</textarea>
+            </label><br><br>
+            <input type="submit" name="traceroute_submit" value="Traceroute">
+            {% if traceroute_results %}
+                <h3>Traceroute Results</h3>
+                {% for r in traceroute_results %}
+                    <b>{{ r.target }}</b>
+                    <pre>
+{% for l in r.lines %}
+{{ l }}
+{% endfor %}
+                    </pre>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- Port Check Tab -->
+        <div id="portcheck_section" class="tool-section">
+            <h2>Port Check</h2>
+            <label>Targets (Hostname or IP, comma or newline separated):<br>
+                <textarea name="port_targets" cols="40" rows="5" {% if selected_tool=='portcheck' %}required{% endif %}>{{ request.form.get('port_targets','') }}</textarea>
+            </label><br><br>
+            <label>Port: <input type="text" name="port" {% if selected_tool=='portcheck' %}required{% endif %} value="{{ request.form.get('port','') }}"></label><br><br>
+            <input type="submit" name="port_submit" value="Check Port">
+            {% if portcheck_results %}
+                <h3>Port Check Results</h3>
+                <table>
+                    <tr><th>Target:Port</th><th>Status</th></tr>
+                    {% for r in portcheck_results %}
+                    <tr>
+                        <td>{{ r.target }}</td>
+                        <td class="{% if r.result == 'Port Open' %}success{% else %}failed{% endif %}">{{ r.result }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+
+        <!-- LLDP Neighbors Tab -->
+        <div id="lldp_section" class="tool-section">
+            <h2>LLDP Neighbors</h2>
+            <label>Devices IP (comma or newline separated):<br>
+                <textarea name="lldp_devices" cols="40" rows="5" {% if selected_tool=='lldp' %}required{% endif %}>{{ request.form.get('lldp_devices','') }}</textarea>
+            </label><br><br>
+            <label>Username: <input type="text" name="lldp_username" {% if selected_tool=='lldp' %}required{% endif %} value="{{ request.form.get('lldp_username','') }}"></label><br><br>
+            <label>Password: <input type="password" name="lldp_password" {% if selected_tool=='lldp' %}required{% endif %} value="{{ request.form.get('lldp_password','') }}"></label><br><br>
+            <input type="submit" name="lldp_submit" value="Get LLDP Neighbors">
+            {% if lldp_results %}
+                <h3>LLDP Results</h3>
+                {% for r in lldp_results %}
+                    <div>
+                        <b>{{ r.ip }}</b>
+                        <pre>{{ r.result }}</pre>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- VSF Status Tab -->
+        <div id="vsf_section" class="tool-section">
+            <h2>VSF Status</h2>
+            <label>Devices IP (comma or newline separated):<br>
+                <textarea name="vsf_devices" cols="40" rows="5" {% if selected_tool=='vsf' %}required{% endif %}>{{ request.form.get('vsf_devices','') }}</textarea>
+            </label><br><br>
+            <label>Username: <input type="text" name="vsf_username" {% if selected_tool=='vsf' %}required{% endif %} value="{{ request.form.get('vsf_username','') }}"></label><br><br>
+            <label>Password: <input type="password" name="vsf_password" {% if selected_tool=='vsf' %}required{% endif %} value="{{ request.form.get('vsf_password','') }}"></label><br><br>
+            <input type="submit" name="vsf_submit" value="Get VSF Status">
+            {% if vsf_results %}
+                <h3>VSF Status Results</h3>
+                {% for r in vsf_results %}
+                    <div>
+                        <b>{{ r.ip }}</b>
+                        <pre>{{ r.result }}</pre>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- Custom Show Command Tab -->
+        <div id="custom_section" class="tool-section">
+            <h2>Custom Show Command</h2>
+            <label>Devices IP (comma or newline separated):<br>
+                <textarea name="custom_devices" cols="40" rows="5" {% if selected_tool=='custom' %}required{% endif %}>{{ request.form.get('custom_devices','') }}</textarea>
+            </label><br><br>
+            <label>Username:
+                <input type="text" name="custom_username" {% if selected_tool=='custom' %}required{% endif %} value="{{ request.form.get('custom_username','') }}">
+            </label><br><br>
+            <label>Password:
+                <input type="password" name="custom_password" {% if selected_tool=='custom' %}required{% endif %} value="{{ request.form.get('custom_password','') }}">
+            </label><br><br>
+            <label>Show Command:<br>
+                <input type="text" name="custom_command" style="width:350px" {% if selected_tool=='custom' %}required{% endif %} value="{{ request.form.get('custom_command','') }}">
+            </label><br><br>
+            <input type="submit" name="custom_submit" value="Run Command">
+            {% if custom_results %}
+                <h3>Custom Command Results</h3>
+                {% for r in custom_results %}
+                    <div>
+                        <b>{{ r.ip }}</b>
+                        <pre>{{ r.output }}</pre>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </form>
+</body>
+</html>

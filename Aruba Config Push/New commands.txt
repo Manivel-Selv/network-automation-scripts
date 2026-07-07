@@ -1,0 +1,126 @@
+conf t
+aruba-central support-mode
+!
+aaa authentication allow-fail-through
+aaa authorization allow-fail-through
+user hpeservicetemp group administrators password plaintext kl5duy7Dj5O29Ppf
+!
+no ntp server 10.16.1.1 version 3
+no ntp server 10.161.1.1 version 3
+ntp server 10.128.81.29 version 3
+ntp server 10.130.81.22 version 3
+!
+no logging 10.16.204.84 udp 736 include-auditable-events
+no logging 10.161.204.172 udp 736 include-auditable-events
+!
+logging 10.128.82.31 udp 736 include-auditable-events
+logging 10.130.82.39 udp 736 include-auditable-events
+!
+ip dns domain-name carmax.org
+no ip dns server-address 10.16.205.150
+no ip dns server-address 10.16.205.150
+no ip dns server-address 10.161.204.215
+ip dns server-address 10.128.80.25
+ip dns server-address 10.130.80.25
+!
+snmp-server vrf default
+snmp-server system-location CarMax
+snmp-server system-contact Network Services
+snmp-server community cars4sale
+no snmp-server host 172.18.72.8 inform version v2c community cars4sale vrf mgmt
+no snmp-server host 172.18.72.8 trap version v2c community cars4sale vrf mgmt
+no snmp-server host 172.18.72.10 inform version v2c community cars4sale vrf mgmt
+snmp-server host 10.128.82.16 inform version v2c community cars4sale vrf mgmt
+snmp-server host 10.130.82.11 inform version v2c community cars4sale vrf mgmt
+!
+snmp-server host 10.128.80.207 inform version v2c community cars4sale vrf mgmt
+snmp-server host 10.130.80.113 inform version v2c community cars4sale vrf mgmt
+snmp-server host 10.128.80.211 inform version v2c community cars4sale vrf mgmt
+!
+no access-list ip cp-snmp-read
+!
+access-list ip cp-snmp-read
+    10 comment Splunk
+    15 permit any 10.128.82.31 any
+    20 permit any 10.130.82.39 any
+    30 comment Grandprix
+    35 permit any 10.30.82.99 any
+    40 comment nregenutlp01 Utility Server
+    45 permit any 172.18.250.219 any
+    50 comment ISE
+    55 permit any 10.128.108.0 any
+    60 permit any 10.130.108.0 any
+    65 comment SolarWinds Polling Engines
+    70 permit any 10.128.82.16 any
+    75 permit any 10.130.82.11 any
+    80 permit any 10.128.80.207 any
+    85 permit any 10.128.80.211 any
+    90 permit any 10.130.80.113 any
+    95 deny udp any any eq snmp
+    100 permit any any any
+!
+!
+no tacacs-server host 10.16.12.220
+no tacacs-server host 10.161.12.220
+no tacacs-server host 10.16.207.31
+no tacacs-server host 10.161.207.31
+!
+no radius-server host 10.16.207.31
+no radius-server host 10.161.207.31
+no radius-server host 10.16.216.20
+no radius-server host 10.16.216.21
+no radius-server host 10.16.216.22
+no radius-server host 10.161.216.20
+no radius-server host 10.161.216.21
+no radius-server host 10.161.216.22
+!
+no radius dyn-authorization client 10.16.207.31
+no radius dyn-authorization client 10.161.207.31
+no radius dyn-authorization client 10.16.216.20
+no radius dyn-authorization client 10.16.216.21
+no radius dyn-authorization client 10.16.216.22
+no radius dyn-authorization client 10.161.216.20
+no radius dyn-authorization client 10.161.216.21
+no radius dyn-authorization client 10.161.216.22
+!
+!
+tacacs-server host 10.128.108.0 key plaintext 2ifbyCbut7&43Isv3rybAd62#
+tacacs-server host 10.130.108.0 key plaintext 2ifbyCbut7&43Isv3rybAd62#
+!
+radius-server host 10.128.108.0 key plaintext 2ifbyCbut7&43Isv3rybAd62#
+radius-server host 10.130.108.0 key plaintext 2ifbyCbut7&43Isv3rybAd62#
+!
+!
+!
+!
+radius dyn-authorization client 10.128.108.0 secret-key plaintext 2ifbyCbut7&43Isv3rybAd62#
+radius dyn-authorization client 10.130.108.0 secret-key plaintext 2ifbyCbut7&43Isv3rybAd62#
+!
+aaa group server tacacs ISE
+server 10.128.108.0
+server 10.130.108.0
+no server 10.16.207.31
+no server 10.161.207.31
+no server 10.16.12.220
+no server 10.161.12.220
+!
+exit
+!
+!
+aaa group server radius ISE-RADIUS
+server 10.128.108.0
+server 10.130.108.0
+no server 10.16.207.31
+no server 10.161.207.31
+no server 10.16.216.20
+no server 10.16.216.21
+no server 10.16.216.22
+no server 10.161.216.20
+no server 10.161.216.21
+no server 10.161.216.22
+!
+!
+!
+exit
+!
+exit

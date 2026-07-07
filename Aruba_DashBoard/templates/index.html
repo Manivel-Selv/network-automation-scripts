@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aruba Switch Collector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f4f6f8;
+        }
+        h1, h2 {
+            color: #1f2937;
+        }
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        input[type="text"], input[type="password"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 150px;
+        }
+        .button-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        .download-btn {
+            background: #059669;
+        }
+        .download-btn:hover {
+            background: #047857;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #e5e7eb;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #111827;
+            color: white;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        .failed {
+            color: red;
+            font-weight: bold;
+        }
+        ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Aruba Switch Data Collector</h1>
+
+    <form method="POST">
+        <label for="username">Username</label>
+        <input type="text" name="username" id="username" value="{{ username }}" required>
+
+        <label for="password">Password</label>
+        <input type="password" name="password" id="password" required>
+
+        <label for="switches">Switch IPs / Hostnames (one per line)</label>
+        <textarea name="switches" id="switches" required>{{ switches_text }}</textarea>
+
+        <div class="button-group">
+            <button type="submit" formaction="/">Collect Data</button>
+            <button type="submit" formaction="/download" class="download-btn">Download Excel</button>
+        </div>
+    </form>
+
+    {% if results %}
+    <h2>Results</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>IP</th>
+                <th>Hostname</th>
+                <th>System Description</th>
+                <th>ArubaOS-CX Version</th>
+                <th>Up Time</th>
+                <th>Topology</th>
+                <th>VSF Members</th>
+                <th>Primary Image</th>
+                <th>Secondary Image</th>
+                <th>Active Image</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in results %}
+            <tr>
+                <td>{{ row["IP"] }}</td>
+                <td>{{ row["Hostname"] }}</td>
+                <td>{{ row["System Description"] }}</td>
+                <td>{{ row["ArubaOS-CX Version"] }}</td>
+                <td>{{ row["Up Time"] }}</td>
+                <td>{{ row["Topology"] }}</td>
+                <td>
+                    {% if row["VSF Members"] %}
+                        <ul>
+                        {% for m in row["VSF Members"] %}
+                            <li>ID {{ m["ID"] }} | {{ m["Mac Address"] }} | {{ m["Type"] }} | {{ m["Status"] }}</li>
+                        {% endfor %}
+                        </ul>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ row["Primary Image Version"] }}</td>
+                <td>{{ row["Secondary Image Version"] }}</td>
+                <td>{{ row["Active Image"] }}</td>
+                <td class="{% if 'Success' in row['Status'] %}success{% else %}failed{% endif %}">
+                    {{ row["Status"] }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</body>
+</html>

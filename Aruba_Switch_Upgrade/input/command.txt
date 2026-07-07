@@ -1,0 +1,16 @@
+[PRECHECK]
+show version
+show images
+show uptime
+
+[PREPARE]
+configure terminal
+aruba-central support-mode
+write memory
+copy running-config startup-config
+allow-unsafe-updates 30
+
+[POSTCHECK]
+show version
+show images
+show uptime

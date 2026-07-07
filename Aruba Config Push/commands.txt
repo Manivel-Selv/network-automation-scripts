@@ -1,0 +1,5 @@
+conf t
+aruba-central support-mode
+no snmpv3 user Zabbix
+end
+wr mem

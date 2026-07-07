@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>DNS Record Validator (carmax.org)</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f6f8fa;
+            color: #222;
+            margin: 0;
+            padding: 0;
+        }
+        #container {
+            background: #fff;
+            max-width: 500px;
+            margin: 70px auto;
+            padding: 32px 32px 24px 32px;
+            border-radius: 10px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.13);
+        }
+        h2 {
+            text-align: center;
+            margin-top: 0;
+        }
+        label {
+            font-size: 1.1em;
+            margin-bottom: 6px;
+            display: block;
+        }
+        input[type="text"] {
+            font-size: 1.1em;
+            padding: 10px;
+            width: 100%;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            font-size: 1.1em;
+            padding: 10px;
+            background: #1155cc;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #093380;
+        }
+        #result {
+            margin-top: 18px;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 1.05em;
+            display: none;
+        }
+        #result.success {
+            background: #eaffea;
+            color: #216a22;
+            border: 1px solid #81d781;
+        }
+        #result.error {
+            background: #ffeaea;
+            color: #842029;
+            border: 1px solid #e49191;
+        }
+        dt {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        dd {
+            margin: 0 0 7px 0;
+            padding-left: 10px;
+        }
+        code {
+            background: #f1f1f1;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h2>DNS Record Validator</h2>
+        <form id="dnsForm">
+            <label for="hostname">Hostname <small>(without .carmax.org)</small>:</label>
+            <input type="text" id="hostname" name="hostname" autocomplete="off" required>
+            <button type="submit">Check DNS</button>
+        </form>
+        <div id="result"></div>
+    </div>
+
+    <script>
+    document.getElementById('dnsForm').onsubmit = async function(e) {
+        e.preventDefault();
+
+        let hostname = document.getElementById('hostname').value.trim();
+        let resultDiv = document.getElementById('result');
+
+        resultDiv.style.display = 'block';
+        resultDiv.className = '';
+        resultDiv.innerHTML = "Checking, please wait...";
+
+        if (!hostname) {
+            resultDiv.innerHTML = "Please enter a hostname.";
+            resultDiv.className = "error";
+            return;
+        }
+
+        try {
+            let resp = await fetch('/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hostname: hostname })
+            });
+
+            let data = await resp.json();
+
+            if (data.error) {
+                resultDiv.innerHTML = "❌ " + data.error;
+                resultDiv.className = "error";
+                return;
+            }
+
+            let out = `<strong>Hostname:</strong> ${data.hostname}<br><dl>`;
+            let hasAnyRecord = false;
+
+            for (let type of ["A", "CNAME"]) {
+                let result = data.results[type];
+                out += `<dt>${type} Record</dt>`;
+
+                if (result.found && result.records.length > 0) {
+                    out += `<dd>${result.records.map(v => `<code>${v}</code>`).join("<br>")}</dd>`;
+                    hasAnyRecord = true;
+                } else {
+                    out += `<dd><em>${result.error || "No data"}</em></dd>`;
+                }
+            }
+
+            out += "</dl>";
+            resultDiv.innerHTML = out;
+            resultDiv.className = hasAnyRecord ? "success" : "error";
+
+        } catch (err) {
+            resultDiv.innerHTML = "❌ Failed to contact server or server error.";
+            resultDiv.className = "error";
+        }
+    };
+    </script>
+</body>
+</html>

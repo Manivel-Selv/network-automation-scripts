@@ -1,0 +1,2 @@
+8901-udist02 - NOT OK - One or more commands returned CLI errors (see logs/8901-udist02.log)
+8901-udist01 - NOT OK - One or more commands returned CLI errors (see logs/8901-udist01.log)
